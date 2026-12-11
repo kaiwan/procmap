@@ -228,14 +228,22 @@ show_selected_opt()
 validity_checks()
 {
 [[ $# -ne 1 ]] && return
+
 # validity checks on PID
 rgx='^[0-9]+$'
 if ! [[ ${PID} =~ ${rgx} ]] ; then
  err 0 "Error: Invalid PID (must be a positive integer)"
 fi
 [ ${PID} -eq 0 ] && {
- err 0 "Specifying a valid PID with -p|--pid=<PID> is mandatory"
+ err 0 "${name}: specifying a valid PID with -p|--pid=<PID> is mandatory"
  }
+[[ ! -d /proc/${PID} ]] && {
+ err 0 "${name}: process doesn't exist (or dead)? Specifying a valid PID with -p|--pid=<PID> is mandatory"
+ }
+[[ ! -s /proc/${PID}/maps ]] && {
+ err 0 "${name}: invalid PID, I believe it's a kernel thread. Aborting..."
+ }
+
 [ ! -f ${PFX}/do_vgraph.sh ] && {
  err 0 "${name}: ${PFX}/do_vgraph.sh missing? Aborting..."
  }
@@ -246,16 +254,6 @@ fi
 # Musn't use sudo as far as is possible, thus allowing regular users to view
 # their own processes's user VAS
 #---
-# Check for process existence
-ps -LA|grep -w ${PID} >/dev/null 2>&1 || {
- err 0 "${name}: process/thread with PID \"${PID}\" is invalid (or dead now?) Aborting..."
- }
-# Verify it's not a kernel thread
-local pname
-pname=$(grep "^Name" /proc/${PID}/status |cut -d: -f2|xargs)  #|xargs to trim whitespace!
-ps aux|grep -w "\[${pname}\]" >/dev/null 2>&1 && {  # name in square brackets? it's a kthread
- err 0 "${name}: process with PID \"${PID}\" name \"[${pname}]\" is invalid; I believe it's a kernel thread. Aborting..."
-} || true
 
 # Do we own the process (or thread) PID? If we can send it signal 0, yes, else no
 PROCESS_OWNER=0
