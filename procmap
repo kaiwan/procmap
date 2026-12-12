@@ -240,7 +240,9 @@ fi
 [[ ! -d /proc/${PID} ]] && {
  err 0 "${name}: process doesn't exist (or dead)? Specifying a valid PID with -p|--pid=<PID> is mandatory"
  }
-[[ ! -s /proc/${PID}/maps ]] && {
+local maps_lines=0
+maps_lines=$(wc -l /proc/${PID}/maps|awk '{print $1}') 
+[[ ${maps_lines} -eq 0 ]] && {
  err 0 "${name}: invalid PID, I believe it's a kernel thread. Aborting..."
  }
 
